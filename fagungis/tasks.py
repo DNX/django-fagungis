@@ -37,7 +37,10 @@ def setup():
     _install_dependencies()
     _create_django_user()
     _setup_directories()
-    _hg_clone()
+    if env.repository_type == 'git':
+        _git_clone()
+    else:
+        _hg_clone()
     _install_virtualenv()
     _create_virtualenv()
     _install_gunicorn()
@@ -66,7 +69,10 @@ def deploy():
     puts(green_bg('Start deploy...'))
     start_time = datetime.now()
 
-    hg_pull()
+    if env.repository_type == 'git':
+        git_pull()
+    else:
+        hg_pull()
     _install_requirements()
     _upload_nginx_conf()
     _upload_rungunicorn_script()
@@ -86,6 +92,10 @@ def hg_pull():
     with cd(env.code_root):
         sudo('hg pull -u')
 
+@task
+def git_pull():
+    with cd(env.code_root):
+        sudo('git pull')
 
 @task
 def test_configuration(verbose=True):
@@ -359,6 +369,9 @@ def virtenvsudo(command):
 
 def _hg_clone():
     sudo('hg clone %s %s' % (env.repository, env.code_root))
+
+def _git_clone():
+    sudo('git clone %s %s' % (env.repository, env.code_root))
 
 
 def _test_nginx_conf():
