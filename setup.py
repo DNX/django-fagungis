@@ -13,8 +13,7 @@ CLASSIFIERS = [
     'Operating System :: Unix',
     'Operating System :: POSIX',
     'Programming Language :: Python',
-    'Programming Language :: Python :: 2.5',
-    'Programming Language :: Python :: 2.6',
+    'Programming Language :: Python :: 3',
     'Topic :: Software Development',
     'Topic :: Software Development :: Build Tools',
     'Topic :: Software Development :: Libraries',
@@ -36,11 +35,10 @@ setup(
     author_email='denis.darii@gmail.com',
     keywords='django fabric gunicorn nginx supervisor',
     packages=find_packages(),
-    namespace_packages=['fagungis'],
     include_package_data=True,
     zip_safe=False,
     classifiers=CLASSIFIERS,
     install_requires=[
-        'Fabric>=1.3',
+        'fab-classic>=1.19',
     ],
 )
