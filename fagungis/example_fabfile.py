@@ -56,7 +56,7 @@ def example():
     #  some virtualenv options, must have at least one
     env.virtenv_options = ['distribute', 'no-site-packages', ]
     #  location of your pip requirements file
-    #  http://www.pip-installer.org/en/latest/requirements.html#the-requirements-file-format
+    #  https://pip.pypa.io/en/stable/reference/requirements-file-format/
     #  set it to None to not use
     env.requirements_file = join(env.code_root, 'requirements.txt')
     #  always ask user for confirmation when run any tasks
@@ -83,7 +83,7 @@ def example():
     env.nginx_client_max_body_size = 10  # Maximum accepted body size of client request, in MB
     env.nginx_htdocs = '%(django_user_home)s/htdocs' % env
     # will configure nginx with ssl on, your certificate must be installed
-    # more info here: http://wiki.nginx.org/HttpSslModule
+    # more info here: https://nginx.org/en/docs/http/ngx_http_ssl_module.html
     env.nginx_https = False
     ### END nginx settings ###
 
