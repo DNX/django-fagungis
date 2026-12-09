@@ -15,6 +15,10 @@ The code on ``master`` runs on Python 3 with `fab-classic
 <https://pypi.org/project/fab-classic/>`_, a Python 3 fork of Fabric 1.
 The 0.1.1 release on PyPI needs Python 2 and ``Fabric<2``.
 
+Some server-side tasks (``virtualenv --distribute``,
+``python-software-properties``, system-wide ``pip``) are still the 2012 ones
+and need updating for today's distros. Pull requests are welcome.
+
 Introduction
 ============
 
