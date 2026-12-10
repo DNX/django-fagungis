@@ -477,7 +477,9 @@ def _prepare_django_project():
         virtenvsudo('python manage.py migrate --noinput --verbosity=1')
         if env.south_used:
             virtenvsudo('python manage.py migrate --noinput --verbosity=1')
-        virtenvsudo('python manage.py compilemessages')
+        # compilemessages fails on projects without translations
+        if sudo("find . -name '*.po' -print -quit"):
+            virtenvsudo('python manage.py compilemessages')
         virtenvsudo('python manage.py collectstatic --noinput')
         # we do not use kronos so this command will not be found
         # virtenvsudo('python manage.py installtasks --noinput')
