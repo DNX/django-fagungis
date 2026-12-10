@@ -474,10 +474,10 @@ def _prepare_django_project():
     with cd(env.django_project_root):
         # virtenvrun('python manage.py syncdb --noinput --verbosity=1')
         # django 1.7 +
-        virtenvrun('python manage.py migrate --noinput --verbosity=1')
+        virtenvsudo('python manage.py migrate --noinput --verbosity=1')
         if env.south_used:
-            virtenvrun('python manage.py migrate --noinput --verbosity=1')
-        virtenvrun('python manage.py compilemessages')
+            virtenvsudo('python manage.py migrate --noinput --verbosity=1')
+        virtenvsudo('python manage.py compilemessages')
         virtenvsudo('python manage.py collectstatic --noinput')
         # we do not use kronos so this command will not be found
         # virtenvsudo('python manage.py installtasks --noinput')
