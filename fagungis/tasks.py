@@ -10,8 +10,6 @@ from fabric.contrib import console
 from fabric.contrib.files import upload_template
 from fabric.contrib.files import exists
 
-from fabtools.require import postgres
-
 from fabric.colors import _wrap_with, green
 
 green_bg = _wrap_with('42')
@@ -49,8 +47,6 @@ def setup():
     _upload_nginx_conf()
     _upload_rungunicorn_script()
     _upload_supervisord_conf()
-    # djc addition
-    _setup_database()
 
     end_time = datetime.now()
     finish_message = '[%s] Correctly finished in %i seconds' % \
@@ -524,11 +520,3 @@ def _upload_django_local_settings():
         template = '%s/conf/local.py' % fagungis_path
     upload_template(template, env.django_local_settings_file,
                     context=env, backup=False, use_sudo=True)
-
-
-@task
-def _setup_database():
-    with settings(warn_only=True):
-        postgres.server()
-        postgres.user(env.psql_user, password=env.psql_password)
-        postgres.database(env.psql_db, owner=env.psql_user)
