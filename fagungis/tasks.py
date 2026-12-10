@@ -85,13 +85,12 @@ def deploy():
     puts(finish_message)
 
 
-@task
 def _pull():
     with cd(env.code_root):
         if env.vcs == 'hg':
             sudo('hg pull -u')
         elif env.vcs == 'git':
-            if env.branch is None or env.branch == 'master':
+            if env.get('branch') in (None, 'master'):
                 sudo('git pull -u')
             else:
                 sudo('git pull origin %s' % env.branch)
@@ -108,6 +107,14 @@ def git_pull():
 def test_configuration(verbose=True):
     errors = []
     parameters_info = []
+    if 'vcs' not in env:
+        repository = env.get('repository') or ''
+        is_git = 'github.com' in repository or repository.endswith('.git')
+        env.vcs = 'git' if is_git else 'hg'
+    if env.vcs not in ('git', 'hg'):
+        errors.append('"vcs" must be "git" or "hg"')
+    elif verbose:
+        parameters_info.append(('vcs', env.vcs))
     if 'project' not in env or not env.project:
         errors.append('Project name missing')
     elif verbose:
@@ -314,7 +321,7 @@ def _install_dependencies():
         "python-pip",
         "supervisor",
     ]
-    # sudo("apt-get update")
+    sudo("apt-get update")
     sudo("apt-get -y install %s" % " ".join(packages))
     if "additional_packages" in env and env.additional_packages:
         sudo("apt-get -y install %s" % " ".join(env.additional_packages))
@@ -345,7 +352,7 @@ def _install_virtualenv():
 
 def _create_virtualenv():
     if not exists(join(env.virtenv, 'bin/activate')):
-        if env.virtenv_python:
+        if env.get('virtenv_python'):
             sudo('virtualenv --%s -p %s %s' % (' --'.join(env.virtenv_options), env.virtenv_python, env.virtenv))
         else:
             sudo('virtualenv --%s %s' % (' --'.join(env.virtenv_options), env.virtenv))
@@ -402,7 +409,7 @@ def _push_sources():
     Push source code to server
     """
     _ensure_src_dir()
-    if env.branch is None or env.branch == 'master':
+    if env.get('branch') in (None, 'master'):
         with cd(env.code_root):
             sudo('git pull origin master')
     else:

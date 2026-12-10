@@ -1,4 +1,4 @@
-#!/bin/bash                                                                                                                                                                                                 
+#!/bin/bash
 set -e
 # go in your project root
 cd %(django_project_root)s
