@@ -40,7 +40,6 @@ def setup():
     _create_django_user()
     _setup_directories()
     _clone()
-    _install_virtualenv()
     _create_virtualenv()
     _install_gunicorn()
     _install_requirements()
@@ -315,10 +314,10 @@ def _install_nginx():
 def _install_dependencies():
     ''' Ensure those Debian/Ubuntu packages are installed '''
     packages = [
-        "python-software-properties",
-        "python-dev",
+        "python3-dev",
         "build-essential",
-        "python-pip",
+        "virtualenv",
+        "gettext",
         "supervisor",
     ]
     sudo("apt-get update")
@@ -326,7 +325,6 @@ def _install_dependencies():
     if "additional_packages" in env and env.additional_packages:
         sudo("apt-get -y install %s" % " ".join(env.additional_packages))
     _install_nginx()
-    sudo("pip install --upgrade pip")
 
 
 def _upgrade_server_packages():
@@ -344,10 +342,6 @@ def _install_gunicorn():
     """ force gunicorn installation into your virtualenv, even if it's installed globally.
     for more details: https://github.com/benoitc/gunicorn/pull/280 """
     virtenvsudo('pip install -I gunicorn')
-
-
-def _install_virtualenv():
-    sudo('pip install virtualenv')
 
 
 def _create_virtualenv():
