@@ -4,7 +4,7 @@ import posixpath
 from copy import copy
 from datetime import datetime
 from os.path import basename, abspath, dirname, isfile, join
-from fabric.api import env, puts, abort, cd, hide, task, local
+from fabric.api import env, puts, abort, cd, hide, task
 from fabric.operations import sudo, settings, run
 from fabric.contrib import console
 from fabric.contrib.files import upload_template
@@ -403,7 +403,6 @@ def _push_sources():
     """
     _ensure_src_dir()
     if env.branch is None or env.branch == 'master':
-        local('git push origin master')
         with cd(env.code_root):
             sudo('git pull origin master')
     else:
