@@ -35,7 +35,7 @@ def setup():
     puts(green_bg('Start setup...'))
     start_time = datetime.now()
 
-    _verify_sudo
+    _verify_sudo()
     _install_dependencies()
     _create_django_user()
     _setup_directories()
