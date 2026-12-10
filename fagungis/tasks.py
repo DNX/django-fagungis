@@ -35,12 +35,12 @@ def setup():
     puts(green_bg('Start setup...'))
     start_time = datetime.now()
 
-    _verify_sudo
+    _verify_sudo()
     _install_dependencies()
     _create_django_user()
     _setup_directories()
     _clone()
-    _install_virtualenv()
+    _chown_code_root()
     _create_virtualenv()
     _install_gunicorn()
     _install_requirements()
@@ -77,6 +77,7 @@ def deploy():
         _upload_django_local_settings()
     _prepare_django_project()
     _prepare_media_path()
+    _chown_code_root()
     _supervisor_restart()
 
     end_time = datetime.now()
@@ -91,16 +92,26 @@ def _pull():
             sudo('hg pull -u')
         elif env.vcs == 'git':
             if env.get('branch') in (None, 'master'):
-                sudo('git pull -u')
+                _git('pull')
             else:
-                sudo('git pull origin %s' % env.branch)
-                sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))
+                _git('pull origin %s' % env.branch)
+                _git('checkout -B %s origin/%s' % (env.branch, env.branch))
+
+
+def _git(command):
+    # the code belongs to the django user, git refuses to work on it as root
+    sudo('git -c safe.directory=%s %s' % (env.code_root, command))
+
+
+def _chown_code_root():
+    # the django user runs the project and must be able to write in it, e.g. to a sqlite db
+    sudo('chown -R %(django_user)s:%(django_user_group)s %(code_root)s' % env)
 
 
 @task
 def git_pull():
     with cd(env.code_root):
-        sudo('git pull')
+        _git('pull')
 
 
 @task
@@ -172,8 +183,8 @@ def test_configuration(verbose=True):
     elif verbose:
         parameters_info.append(('virtenv', env.virtenv))
     if 'virtenv_options' not in env or not env.virtenv_options:
-        errors.append('"virtenv_options" configuration missing, you must have at least one option')
-    elif verbose:
+        env.virtenv_options = []
+    if verbose:
         parameters_info.append(('virtenv_options', env.virtenv_options))
     if 'requirements_file' not in env or not env.requirements_file:
         env.requirements_file = join(env.code_root, 'requirements.txt')
@@ -297,8 +308,6 @@ def _create_django_user():
     if 'already exists' in res:
         puts('User \'%(django_user)s\' already exists, will not be changed.' % env)
         return
-    # set password
-    sudo('passwd %(django_user)s' % env)
 
 
 def _verify_sudo():
@@ -315,10 +324,10 @@ def _install_nginx():
 def _install_dependencies():
     ''' Ensure those Debian/Ubuntu packages are installed '''
     packages = [
-        "python-software-properties",
-        "python-dev",
+        "python3-dev",
         "build-essential",
-        "python-pip",
+        "virtualenv",
+        "gettext",
         "supervisor",
     ]
     sudo("apt-get update")
@@ -326,7 +335,6 @@ def _install_dependencies():
     if "additional_packages" in env and env.additional_packages:
         sudo("apt-get -y install %s" % " ".join(env.additional_packages))
     _install_nginx()
-    sudo("pip install --upgrade pip")
 
 
 def _upgrade_server_packages():
@@ -346,20 +354,20 @@ def _install_gunicorn():
     virtenvsudo('pip install -I gunicorn')
 
 
-def _install_virtualenv():
-    sudo('pip install virtualenv')
-
-
 def _create_virtualenv():
     if not exists(join(env.virtenv, 'bin/activate')):
+        # virtualenv 20 removed these options, their behaviour is now the default
+        options = ['--%s' % option for option in env.virtenv_options
+                   if option not in ('distribute', 'no-site-packages')]
         if env.get('virtenv_python'):
-            sudo('virtualenv --%s -p %s %s' % (' --'.join(env.virtenv_options), env.virtenv_python, env.virtenv))
-        else:
-            sudo('virtualenv --%s %s' % (' --'.join(env.virtenv_options), env.virtenv))
+            options.append('-p %s' % env.virtenv_python)
+        sudo(' '.join(['virtualenv'] + options + [env.virtenv]))
 
 
 def _setup_directories():
     sudo('mkdir -p %(projects_path)s' % env)
+    # let nginx reach static and media files, recent useradd creates homes as 750
+    sudo('chmod o+x %(django_user_home)s' % env)
     # sudo('mkdir -p %(django_user_home)s/logs/nginx' % env)  # Not used
     # prepare gunicorn_logfile
     sudo('mkdir -p %s' % dirname(env.gunicorn_logfile))
@@ -411,11 +419,11 @@ def _push_sources():
     _ensure_src_dir()
     if env.get('branch') in (None, 'master'):
         with cd(env.code_root):
-            sudo('git pull origin master')
+            _git('pull origin master')
     else:
         with cd(env.code_root):
-            sudo('git pull origin %s' % env.branch)
-            sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))
+            _git('pull origin %s' % env.branch)
+            _git('checkout -B %s origin/%s' % (env.branch, env.branch))
 
 
 def _clone():
@@ -480,10 +488,12 @@ def _prepare_django_project():
     with cd(env.django_project_root):
         # virtenvrun('python manage.py syncdb --noinput --verbosity=1')
         # django 1.7 +
-        virtenvrun('python manage.py migrate --noinput --verbosity=1')
+        virtenvsudo('python manage.py migrate --noinput --verbosity=1')
         if env.south_used:
-            virtenvrun('python manage.py migrate --noinput --verbosity=1')
-        virtenvrun('python manage.py compilemessages')
+            virtenvsudo('python manage.py migrate --noinput --verbosity=1')
+        # compilemessages fails on projects without translations
+        if sudo("find . -name '*.po' -print -quit"):
+            virtenvsudo('python manage.py compilemessages')
         virtenvsudo('python manage.py collectstatic --noinput')
         # we do not use kronos so this command will not be found
         # virtenvsudo('python manage.py installtasks --noinput')
