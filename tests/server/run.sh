@@ -42,6 +42,7 @@ commit_demo() {
     docker exec "$name" rm -rf /srv/git/demo.git
     docker exec "$name" mkdir -p /srv/git
     docker cp -q "$work/demo.git" "$name:/srv/git/demo.git"
+    docker exec "$name" chown -R root:root /srv/git/demo.git
 }
 git -C "$work" init -q -b master demo
 cp -r "$here/demo/." "$work/demo/"
