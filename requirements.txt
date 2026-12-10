@@ -1,1 +1,1 @@
-Fabric
+fab-classic

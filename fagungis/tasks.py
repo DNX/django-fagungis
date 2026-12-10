@@ -511,9 +511,9 @@ def _supervisor_restart():
     with settings(hide('running', 'stdout', 'stderr', 'warnings'), warn_only=True):
         res = sudo('%(supervisorctl)s restart %(supervisor_program_name)s' % env)
     if 'ERROR' in res:
-        print red_bg("%s NOT STARTED!" % env.supervisor_program_name)
+        print(red_bg("%s NOT STARTED!" % env.supervisor_program_name))
     else:
-        print green_bg("%s correctly started!" % env.supervisor_program_name)
+        print(green_bg("%s correctly started!" % env.supervisor_program_name))
 
 
 def _upload_django_local_settings():

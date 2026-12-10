@@ -2,6 +2,23 @@
 django-fagungis: DJANGO + FAbric + GUnicorn + NGInx + Supervisor deployment
 ===========================================================================
 
+Project status
+==============
+
+django-fagungis is stable and in minimal maintenance mode. It was built in
+2012 to deploy Django on hundreds of on-premise school servers, and was
+presented at DjangoDay 2012 in Brescia. It is still useful where Docker is
+not an option, and as a compact example of the classic Django deployment
+stack: Nginx, Gunicorn and Supervisor, driven by Fabric.
+
+The code on ``master`` runs on Python 3 with `fab-classic
+<https://pypi.org/project/fab-classic/>`_, a Python 3 fork of Fabric 1.
+The 0.1.1 release on PyPI needs Python 2 and ``Fabric<2``.
+
+Some server-side tasks (``virtualenv --distribute``,
+``python-software-properties``, system-wide ``pip``) are still the 2012 ones
+and need updating for today's distros. Pull requests are welcome.
+
 Introduction
 ============
 
@@ -64,7 +81,7 @@ have prepared for you an example file in **path/to/fagungis/example_fabfile.py**
 so you can create a copy of this file and modify it according to your
 needs.
 
-You can find also an online version of **example_fabfile.py** here: https://bitbucket.org/DNX/django-fagungis/src/tip/fagungis/example_fabfile.py
+You can find also an online version of **example_fabfile.py** here: https://github.com/DNX/django-fagungis/blob/master/fagungis/example_fabfile.py
 
 Please pay attention to not have any tasks in your fabfile.py called:
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
@@ -116,7 +133,7 @@ Clone example_fabfile.py::
 
 or::
 
-    wget -O fabfile.py https://bitbucket.org/DNX/django-fagungis/raw/tip/fagungis/example_fabfile.py
+    wget -O fabfile.py https://raw.githubusercontent.com/DNX/django-fagungis/master/fagungis/example_fabfile.py
 
 
 Now apply some changes to earlier cloned fabfile.py file in your project root:
