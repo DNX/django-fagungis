@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+import os
 from os.path import join
 from fabric.api import env, task
 from fagungis.tasks import *
@@ -9,8 +10,11 @@ from fagungis.tasks import *
 def example():
     #  name of your project - no spaces, no special chars
     env.project = 'example_production'
-    #  hg repository of your project
+    #  repository of your project
     env.repository = 'https://bitbucket.org/DNX/example'
+    env.branch = 'master'
+    #  the version control system used. hg or git
+    env.vcs = 'git'
     #  hosts to deploy your project, users must be sudoers
     env.hosts = ['root@192.168.1.1', ]
     # additional packages to be installed on the server
@@ -32,6 +36,9 @@ def example():
     env.django_project_root = env.code_root
     #  the Python path to a Django settings module.
     env.django_project_settings = 'settings'
+    #  the local settings to override base settings, uploaded from the
+    #  conf/local.py template on every deploy. Set it to None to not use
+    env.django_local_settings_file = None
     #  django media dir
     env.django_media_path = join(env.code_root, 'media')
     #  django static dir
@@ -54,6 +61,11 @@ def example():
     env.requirements_file = join(env.code_root, 'requirements.txt')
     #  always ask user for confirmation when run any tasks
     env.ask_confirmation = True
+
+    ### START PostgreSQL settings, used by the conf/local.py template ###
+    env.psql_db = 'db_name'
+    env.psql_user = 'psql_username'
+    env.psql_password = os.environ.get('PSQL_PASSWORD', '')
 
     ### START gunicorn settings ###
     #  be sure to not have anything running on that port
