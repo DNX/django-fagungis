@@ -1,12 +1,16 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+import posixpath
 from copy import copy
 from datetime import datetime
 from os.path import basename, abspath, dirname, isfile, join
-from fabric.api import env, puts, abort, cd, hide, task
+from fabric.api import env, puts, abort, cd, hide, task, local
 from fabric.operations import sudo, settings, run
 from fabric.contrib import console
 from fabric.contrib.files import upload_template
+from fabric.contrib.files import exists
+
+from fabtools.require import postgres
 
 from fabric.colors import _wrap_with, green
 
@@ -26,7 +30,7 @@ def setup():
     if not test_configuration():
         if not console.confirm("Configuration test %s! Do you want to continue?" % red_bg('failed'), default=False):
             abort("Aborting at user request.")
-    #  test configuration end
+    # test configuration end
     if env.ask_confirmation:
         if not console.confirm("Are you sure you want to setup %s?" % red_bg(env.project.upper()), default=False):
             abort("Aborting at user request.")
@@ -45,10 +49,12 @@ def setup():
     _upload_nginx_conf()
     _upload_rungunicorn_script()
     _upload_supervisord_conf()
+    # djc addition
+    _setup_database()
 
     end_time = datetime.now()
     finish_message = '[%s] Correctly finished in %i seconds' % \
-        (green_bg(end_time.strftime('%H:%M:%S')), (end_time - start_time).seconds)
+                     (green_bg(end_time.strftime('%H:%M:%S')), (end_time - start_time).seconds)
     puts(finish_message)
 
 
@@ -58,7 +64,7 @@ def deploy():
     if not test_configuration():
         if not console.confirm("Configuration test %s! Do you want to continue?" % red_bg('failed'), default=False):
             abort("Aborting at user request.")
-    #  test configuration end
+    # test configuration end
     _verify_sudo()
     if env.ask_confirmation:
         if not console.confirm("Are you sure you want to deploy in %s?" % red_bg(env.project.upper()), default=False):
@@ -71,13 +77,15 @@ def deploy():
     _upload_nginx_conf()
     _upload_rungunicorn_script()
     _upload_supervisord_conf()
+    # djc addition
+    _upload_django_local_settings()
     _prepare_django_project()
     _prepare_media_path()
     _supervisor_restart()
 
     end_time = datetime.now()
     finish_message = '[%s] Correctly deployed in %i seconds' % \
-        (green_bg(end_time.strftime('%H:%M:%S')), (end_time - start_time).seconds)
+                     (green_bg(end_time.strftime('%H:%M:%S')), (end_time - start_time).seconds)
     puts(finish_message)
 
 
@@ -87,7 +95,11 @@ def _pull():
         if env.vcs == 'hg':
             sudo('hg pull -u')
         elif env.vcs == 'git':
-            sudo('git pull -u')
+            if env.branch is None or env.branch == 'master':
+                sudo('git pull -u')
+            else:
+                sudo('git pull origin %s' % env.branch)
+                sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))
 
 
 @task
@@ -266,6 +278,11 @@ def test_configuration(verbose=True):
     return True
 
 
+@task
+def install_updates():
+    _upgrade_server_packages()
+
+
 ########################
 ## END Fagungis tasks ##
 ########################
@@ -277,7 +294,7 @@ def _create_django_user():
     if 'already exists' in res:
         puts('User \'%(django_user)s\' already exists, will not be changed.' % env)
         return
-    #  set password
+    # set password
     sudo('passwd %(django_user)s' % env)
 
 
@@ -301,12 +318,17 @@ def _install_dependencies():
         "python-pip",
         "supervisor",
     ]
-    sudo("apt-get update")
+    # sudo("apt-get update")
     sudo("apt-get -y install %s" % " ".join(packages))
     if "additional_packages" in env and env.additional_packages:
         sudo("apt-get -y install %s" % " ".join(env.additional_packages))
     _install_nginx()
     sudo("pip install --upgrade pip")
+
+
+def _upgrade_server_packages():
+    sudo("apt-get update")
+    sudo("apt-get upgrade -y")
 
 
 def _install_requirements():
@@ -326,7 +348,11 @@ def _install_virtualenv():
 
 
 def _create_virtualenv():
-    sudo('virtualenv --%s %s' % (' --'.join(env.virtenv_options), env.virtenv))
+    if not exists(join(env.virtenv, 'bin/activate')):
+        if env.virtenv_python:
+            sudo('virtualenv --%s -p %s %s' % (' --'.join(env.virtenv_options), env.virtenv_python, env.virtenv))
+        else:
+            sudo('virtualenv --%s %s' % (' --'.join(env.virtenv_options), env.virtenv))
 
 
 def _setup_directories():
@@ -364,11 +390,37 @@ def virtenvsudo(command):
     sudo(activate + ' && ' + command)
 
 
+def _ensure_src_dir():
+    """
+    Only clone the repo if it does not exists
+    """
+    if not exists(env.code_root):
+        sudo("mkdir -p %s" % env.code_root)
+    with cd(env.code_root):
+        if not exists(posixpath.join(env.code_root, '.git')):
+            sudo('git clone %s .' % (env.repository))
+
+
+def _push_sources():
+    """
+    Push source code to server
+    """
+    _ensure_src_dir()
+    if env.branch is None or env.branch == 'master':
+        local('git push origin master')
+        with cd(env.code_root):
+            sudo('git pull origin master')
+    else:
+        with cd(env.code_root):
+            sudo('git pull origin %s' % env.branch)
+            sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))
+
+
 def _clone():
     if env.vcs == 'hg':
         sudo('hg clone %s %s' % (env.repository, env.code_root))
     elif env.vcs == 'git':
-        sudo('git clone %s %s' % (env.repository, env.code_root))
+        _push_sources()
 
 
 def _git_clone():
@@ -424,12 +476,15 @@ def _upload_supervisord_conf():
 
 def _prepare_django_project():
     with cd(env.django_project_root):
-        virtenvrun('./manage.py syncdb --noinput --verbosity=1')
+        # virtenvrun('python manage.py syncdb --noinput --verbosity=1')
+        # django 1.7 +
+        virtenvrun('python manage.py migrate --noinput --verbosity=1')
         if env.south_used:
-            virtenvrun('./manage.py migrate --noinput --verbosity=1')
-        virtenvrun('./manage.py compilemessages')
-        virtenvsudo('./manage.py collectstatic --noinput')
-        virtenvsudo('./manage.py installtasks --noinput')
+            virtenvrun('python manage.py migrate --noinput --verbosity=1')
+        virtenvrun('python manage.py compilemessages')
+        virtenvsudo('python manage.py collectstatic --noinput')
+        # we do not use kronos so this command will not be found
+        # virtenvsudo('python manage.py installtasks --noinput')
 
 
 def _prepare_media_path():
@@ -457,3 +512,23 @@ def _supervisor_restart():
         print red_bg("%s NOT STARTED!" % env.supervisor_program_name)
     else:
         print green_bg("%s correctly started!" % env.supervisor_program_name)
+
+
+def _upload_django_local_settings():
+    ''' upload supervisor conf '''
+    local_django_settings_file_path = "%s/conf/local.py" % dirname(env.real_fabfile)
+    if isfile(local_django_settings_file_path):
+        ''' we use user defined local.py template '''
+        template = local_django_settings_file_path
+    else:
+        template = '%s/conf/local.py' % fagungis_path
+    upload_template(template, env.django_local_settings_file,
+                    context=env, backup=False, use_sudo=True)
+
+
+@task
+def _setup_database():
+    with settings(warn_only=True):
+        postgres.server()
+        postgres.user(env.psql_user, password=env.psql_password)
+        postgres.database(env.psql_db, owner=env.psql_user)
