@@ -34,13 +34,18 @@ docker rm -f "$name" >/dev/null 2>&1 || true
 docker run -d --name "$name" -p "127.0.0.1:$SSH_PORT:22" -p "127.0.0.1:$http_port:80" "$name" >/dev/null
 
 # The demo project goes in a bare git repo inside the container.
+commit_demo() {
+    git -C "$work/demo" add -A
+    git -C "$work/demo" -c user.name=test -c user.email=test@example.com commit -q -m "$1"
+    rm -rf "$work/demo.git"
+    git clone -q --bare "$work/demo" "$work/demo.git"
+    docker exec "$name" rm -rf /srv/git/demo.git
+    docker exec "$name" mkdir -p /srv/git
+    docker cp -q "$work/demo.git" "$name:/srv/git/demo.git"
+}
 git -C "$work" init -q -b master demo
 cp -r "$here/demo/." "$work/demo/"
-git -C "$work/demo" add -A
-git -C "$work/demo" -c user.name=test -c user.email=test@example.com commit -q -m 'Demo project'
-git clone -q --bare "$work/demo" "$work/demo.git"
-docker exec "$name" mkdir -p /srv/git
-docker cp -q "$work/demo.git" "$name:/srv/git/demo.git"
+commit_demo 'Demo project'
 
 for _ in $(seq 30); do
     ssh-keyscan -p "$SSH_PORT" 127.0.0.1 >/dev/null 2>&1 && break
@@ -49,16 +54,24 @@ done
 
 cd "$here"
 export PYTHONPATH=$repo_root
+check() {
+    local body=
+    for _ in $(seq 30); do
+        body=$(curl -fsS -H 'Host: demo.test' "http://127.0.0.1:$http_port$1" 2>/dev/null) && break
+        sleep 1
+    done
+    echo "GET $1: ${body:-nothing}"
+    [ "$body" = "$2" ]
+}
+
 fab --abort-on-prompts testserver setup
 fab --abort-on-prompts testserver deploy
+check / 'Hello from fagungis'
+check /site_media/static/hello.txt 'static ok'
 
-for _ in $(seq 30); do
-    body=$(curl -fsS -H 'Host: demo.test' "http://127.0.0.1:$http_port/" 2>/dev/null) && break
-    sleep 1
-done
-echo "nginx answered: ${body:-nothing}"
-[ "${body:-}" = "Hello from fagungis" ]
-static=$(curl -fsS -H 'Host: demo.test' "http://127.0.0.1:$http_port/site_media/static/hello.txt")
-echo "nginx static: $static"
-[ "$static" = "static ok" ]
+# A second deploy must pull the new commit and restart gunicorn.
+sed -i 's/Hello from fagungis/Hello again from fagungis/' "$work/demo/demo/urls.py"
+commit_demo 'Change greeting'
+fab --abort-on-prompts testserver deploy
+check / 'Hello again from fagungis'
 echo OK
