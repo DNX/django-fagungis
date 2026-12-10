@@ -296,8 +296,6 @@ def _create_django_user():
     if 'already exists' in res:
         puts('User \'%(django_user)s\' already exists, will not be changed.' % env)
         return
-    # set password
-    sudo('passwd %(django_user)s' % env)
 
 
 def _verify_sudo():
