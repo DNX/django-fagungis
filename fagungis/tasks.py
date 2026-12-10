@@ -40,6 +40,7 @@ def setup():
     _create_django_user()
     _setup_directories()
     _clone()
+    _chown_code_root()
     _create_virtualenv()
     _install_gunicorn()
     _install_requirements()
@@ -76,6 +77,7 @@ def deploy():
         _upload_django_local_settings()
     _prepare_django_project()
     _prepare_media_path()
+    _chown_code_root()
     _supervisor_restart()
 
     end_time = datetime.now()
@@ -90,16 +92,26 @@ def _pull():
             sudo('hg pull -u')
         elif env.vcs == 'git':
             if env.get('branch') in (None, 'master'):
-                sudo('git pull')
+                _git('pull')
             else:
-                sudo('git pull origin %s' % env.branch)
-                sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))
+                _git('pull origin %s' % env.branch)
+                _git('checkout -B %s origin/%s' % (env.branch, env.branch))
+
+
+def _git(command):
+    # the code belongs to the django user, git refuses to work on it as root
+    sudo('git -c safe.directory=%s %s' % (env.code_root, command))
+
+
+def _chown_code_root():
+    # the django user runs the project and must be able to write in it, e.g. to a sqlite db
+    sudo('chown -R %(django_user)s:%(django_user_group)s %(code_root)s' % env)
 
 
 @task
 def git_pull():
     with cd(env.code_root):
-        sudo('git pull')
+        _git('pull')
 
 
 @task
@@ -407,11 +419,11 @@ def _push_sources():
     _ensure_src_dir()
     if env.get('branch') in (None, 'master'):
         with cd(env.code_root):
-            sudo('git pull origin master')
+            _git('pull origin master')
     else:
         with cd(env.code_root):
-            sudo('git pull origin %s' % env.branch)
-            sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))
+            _git('pull origin %s' % env.branch)
+            _git('checkout -B %s origin/%s' % (env.branch, env.branch))
 
 
 def _clone():
