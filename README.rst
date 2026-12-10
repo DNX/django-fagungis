@@ -15,9 +15,8 @@ The code on ``master`` runs on Python 3 with `fab-classic
 <https://pypi.org/project/fab-classic/>`_, a Python 3 fork of Fabric 1.
 The 0.1.1 release on PyPI needs Python 2 and ``Fabric<2``.
 
-Some server-side tasks (``virtualenv --distribute``,
-``python-software-properties``, system-wide ``pip``) are still the 2012 ones
-and need updating for today's distros. Pull requests are welcome.
+``setup`` and ``deploy`` are tested on Ubuntu 22.04 and 24.04, see
+`How to test fagungis?`_.
 
 Introduction
 ============
@@ -192,9 +191,8 @@ Assuming you've configured your project now you are ready to launch the setup::
     fab projectus setup
 
 during this process you can see all the output of the commands launched on
-the server. At some point you may be asked for some information as django
-user password(if django user did not exist before) or repository password to
-clone your project.
+the server. At some point you may be asked for some information as the
+repository password to clone your project.
 At the end of this task you must view a message saying that the setup
 successful ended.
 Now you can go on with the deployment of the project.
@@ -218,6 +216,14 @@ everything is O.K.
 
 How to test fagungis?
 =====================
+
+``tests/server/run.sh`` starts an Ubuntu container with sshd, runs ``setup``
+and ``deploy`` of a small Django project into it and checks that nginx
+serves it. It needs Docker and fab-classic::
+
+    pip install -e .
+    tests/server/run.sh
+    UBUNTU_VERSION=22.04 tests/server/run.sh
 
 **Please** test all operations manualy, at least at the first time, following
 this guide:
