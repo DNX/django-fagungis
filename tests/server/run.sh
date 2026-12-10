@@ -69,10 +69,12 @@ fab --abort-on-prompts testserver setup
 fab --abort-on-prompts testserver deploy
 check / 'Hello from fagungis'
 check /site_media/static/hello.txt 'static ok'
+check /hits 'hits 1'
 
 # A second deploy must pull the new commit and restart gunicorn.
 sed -i 's/Hello from fagungis/Hello again from fagungis/' "$work/demo/demo/urls.py"
 commit_demo 'Change greeting'
 fab --abort-on-prompts testserver deploy
 check / 'Hello again from fagungis'
+check /hits 'hits 2'
 echo OK
