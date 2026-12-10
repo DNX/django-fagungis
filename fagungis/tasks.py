@@ -73,8 +73,8 @@ def deploy():
     _upload_nginx_conf()
     _upload_rungunicorn_script()
     _upload_supervisord_conf()
-    # djc addition
-    _upload_django_local_settings()
+    if env.get('django_local_settings_file'):
+        _upload_django_local_settings()
     _prepare_django_project()
     _prepare_media_path()
     _supervisor_restart()

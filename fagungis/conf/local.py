@@ -23,11 +23,9 @@ CACHES = {
     }
 }
 
-DEBUG = TEMPLATE_DEBUG = True
+DEBUG = False
 
-DEV = True
-
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['%(nginx_server_name)s']
 
 SECRET_KEY = 'CHANGE_THIS-1234554321'
 
