@@ -90,7 +90,7 @@ def _pull():
             sudo('hg pull -u')
         elif env.vcs == 'git':
             if env.get('branch') in (None, 'master'):
-                sudo('git pull -u')
+                sudo('git pull')
             else:
                 sudo('git pull origin %s' % env.branch)
                 sudo('git checkout -B %s origin/%s' % (env.branch, env.branch))

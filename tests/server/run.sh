@@ -49,8 +49,8 @@ done
 
 cd "$here"
 export PYTHONPATH=$repo_root
-fab testserver setup
-fab testserver deploy
+fab --abort-on-prompts testserver setup
+fab --abort-on-prompts testserver deploy
 
 for _ in $(seq 30); do
     body=$(curl -fsS -H 'Host: demo.test' "http://127.0.0.1:$http_port/" 2>/dev/null) && break

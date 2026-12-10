@@ -4,6 +4,7 @@ FROM ubuntu:${UBUNTU_VERSION}
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openssh-server sudo tzdata \
     && rm -rf /var/lib/apt/lists/* \
+    && printf "#!/bin/sh\nexit 0\n" > /usr/sbin/policy-rc.d \
     && mkdir -p /run/sshd \
     && useradd -m -s /bin/bash deploy \
     && echo 'deploy ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/deploy

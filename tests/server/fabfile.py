@@ -32,7 +32,7 @@ def testserver():
     env.django_static_root = env.code_root
     env.south_used = False
     env.virtenv = join(env.django_user_home, 'envs', env.project)
-    env.virtenv_options = ['distribute', 'no-site-packages', ]
+    env.virtenv_options = []
     env.requirements_file = join(env.code_root, 'requirements.txt')
     env.ask_confirmation = False
 
