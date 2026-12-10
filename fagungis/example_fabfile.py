@@ -53,8 +53,8 @@ def example():
     env.south_used = False
     #  virtualenv root
     env.virtenv = join(env.django_user_home, 'envs', env.project)
-    #  some virtualenv options, must have at least one
-    env.virtenv_options = ['distribute', 'no-site-packages', ]
+    #  some virtualenv options, can be empty
+    env.virtenv_options = []
     #  location of your pip requirements file
     #  https://pip.pypa.io/en/stable/reference/requirements-file-format/
     #  set it to None to not use

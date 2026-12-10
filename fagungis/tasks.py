@@ -171,8 +171,8 @@ def test_configuration(verbose=True):
     elif verbose:
         parameters_info.append(('virtenv', env.virtenv))
     if 'virtenv_options' not in env or not env.virtenv_options:
-        errors.append('"virtenv_options" configuration missing, you must have at least one option')
-    elif verbose:
+        env.virtenv_options = []
+    if verbose:
         parameters_info.append(('virtenv_options', env.virtenv_options))
     if 'requirements_file' not in env or not env.requirements_file:
         env.requirements_file = join(env.code_root, 'requirements.txt')
@@ -344,10 +344,12 @@ def _install_gunicorn():
 
 def _create_virtualenv():
     if not exists(join(env.virtenv, 'bin/activate')):
+        # virtualenv 20 removed these options, their behaviour is now the default
+        options = ['--%s' % option for option in env.virtenv_options
+                   if option not in ('distribute', 'no-site-packages')]
         if env.get('virtenv_python'):
-            sudo('virtualenv --%s -p %s %s' % (' --'.join(env.virtenv_options), env.virtenv_python, env.virtenv))
-        else:
-            sudo('virtualenv --%s %s' % (' --'.join(env.virtenv_options), env.virtenv))
+            options.append('-p %s' % env.virtenv_python)
+        sudo(' '.join(['virtualenv'] + options + [env.virtenv]))
 
 
 def _setup_directories():
