@@ -354,6 +354,8 @@ def _create_virtualenv():
 
 def _setup_directories():
     sudo('mkdir -p %(projects_path)s' % env)
+    # let nginx reach static and media files, recent useradd creates homes as 750
+    sudo('chmod o+x %(django_user_home)s' % env)
     # sudo('mkdir -p %(django_user_home)s/logs/nginx' % env)  # Not used
     # prepare gunicorn_logfile
     sudo('mkdir -p %s' % dirname(env.gunicorn_logfile))
